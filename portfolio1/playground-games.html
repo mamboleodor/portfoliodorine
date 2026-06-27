@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Playground Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0A0F1E;--surface:#111827;--card:#151E2D;--border:#1E2E42;
+  --teal:#00D4FF;--teal-dim:#0099BB;--green:#00FF94;--amber:#FFB547;--red:#FF4D6D;
+  --text:#E8F0FE;--muted:#6B7A99;--tag-bg:#1A2640;
+  --radius:10px;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --transition:0.2s cubic-bezier(0.4,0,0.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);padding:2rem 1rem}
+button{cursor:pointer;font-family:inherit;border:none;background:none}
+canvas{display:block}
+
+/* ── layout ── */
+.playground-section{max-width:1100px;margin:0 auto}
+.section-label{font-family:var(--font-mono);font-size:.75rem;color:var(--teal);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.5rem}
+.section-title{font-family:var(--font-display);font-size:clamp(1.5rem,3vw,2.2rem);font-weight:700;letter-spacing:-.02em;margin-bottom:.6rem}
+.section-line{width:40px;height:2px;background:var(--teal);border-radius:2px;margin-bottom:2.5rem}
+.games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.2rem}
+.game-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color var(--transition)}
+.game-card:hover{border-color:var(--teal)}
+.game-header{padding:1rem 1.2rem .6rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.7rem}
+.game-icon{width:32px;height:32px;border-radius:6px;background:var(--tag-bg);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.game-title{font-family:var(--font-display);font-weight:600;font-size:.9rem}
+.game-subtitle{font-size:.74rem;color:var(--muted)}
+.game-body{padding:1rem 1.2rem 1.2rem}
+
+/* ── shared ui ── */
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .9rem;border-radius:6px;font-size:.8rem;font-weight:600;transition:all var(--transition)}
+.btn-primary{background:var(--teal);color:var(--bg)}
+.btn-primary:hover{background:var(--teal-dim)}
+.btn-ghost{border:1px solid var(--border);color:var(--muted)}
+.btn-ghost:hover{border-color:var(--teal);color:var(--teal)}
+.btn-sm{padding:.3rem .7rem;font-size:.74rem}
+.pill{display:inline-block;padding:.15rem .55rem;border-radius:4px;font-family:var(--font-mono);font-size:.68rem}
+.pill-teal{background:rgba(0,212,255,.12);color:var(--teal)}
+.pill-green{background:rgba(0,255,148,.12);color:var(--green)}
+.pill-red{background:rgba(255,77,109,.12);color:var(--red)}
+.pill-amber{background:rgba(255,181,71,.12);color:var(--amber)}
+.score-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.score-val{font-family:var(--font-display);font-size:1.4rem;font-weight:700;color:var(--teal)}
+.mono{font-family:var(--font-mono)}
+
+/* ══════════════════════════════════════════
+   1. WORDLE
+══════════════════════════════════════════ */
+#wordle-grid{display:grid;grid-template-rows:repeat(6,1fr);gap:4px;margin-bottom:.8rem}
+.wordle-row{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.wordle-cell{
+  aspect-ratio:1;border:1px solid var(--border);border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:1.1rem;font-weight:700;
+  text-transform:uppercase;transition:background .3s,border-color .3s;
+  background:var(--surface);
+}
+.wordle-cell.correct{background:#2d6a2d;border-color:#2d6a2d;color:#fff}
+.wordle-cell.present{background:#7a5c1e;border-color:#7a5c1e;color:#fff}
+.wordle-cell.absent{background:#2a2a2a;border-color:#2a2a2a;color:#888}
+.wordle-cell.active-cell{border-color:var(--teal)}
+#wordle-kb{display:flex;flex-direction:column;gap:4px;align-items:center;margin-bottom:.8rem}
+.kb-row{display:flex;gap:3px}
+.kb-key{
+  min-width:28px;height:34px;border-radius:4px;background:var(--surface);
+  border:1px solid var(--border);color:var(--text);font-size:.72rem;font-weight:600;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:all var(--transition);padding:0 4px;
+}
+.kb-key:hover{border-color:var(--teal);color:var(--teal)}
+.kb-key.correct{background:#2d6a2d;border-color:#2d6a2d;color:#fff}
+.kb-key.present{background:#7a5c1e;border-color:#7a5c1e;color:#fff}
+.kb-key.absent{background:#1a1a1a;border-color:#1a1a1a;color:#555}
+#wordle-msg{font-size:.8rem;color:var(--amber);text-align:center;min-height:1.2rem;margin-bottom:.5rem;font-family:var(--font-mono)}
+
+/* ══════════════════════════════════════════
+   2. UI CARD GENERATOR
+══════════════════════════════════════════ */
+.card-preview{
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:1rem;margin-bottom:.8rem;min-height:140px;
+  transition:all .3s;
+}
+.card-avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;margin-bottom:.7rem;font-family:var(--font-display)}
+.card-name{font-family:var(--font-display);font-size:1rem;font-weight:700;margin-bottom:.2rem}
+.card-role{font-size:.78rem;color:var(--muted);margin-bottom:.7rem}
+.card-stats{display:flex;gap:1rem}
+.card-stat{text-align:center}
+.card-stat-val{font-family:var(--font-display);font-size:1rem;font-weight:700;display:block}
+.card-stat-lbl{font-size:.65rem;color:var(--muted)}
+.card-divider{height:1px;background:var(--border);margin:.7rem 0}
+.card-tags-row{display:flex;flex-wrap:wrap;gap:.35rem}
+.gen-controls{display:flex;gap:.5rem;flex-wrap:wrap}
+
+/* ══════════════════════════════════════════
+   3. SORTING VISUALIZER
+══════════════════════════════════════════ */
+#sort-canvas{width:100%;height:140px;border-radius:6px;background:var(--surface);border:1px solid var(--border);margin-bottom:.8rem}
+.sort-controls{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem}
+.sort-info{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-bottom:.5rem}
+.sort-legend{display:flex;gap:.8rem;margin-bottom:.8rem}
+.legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px}
+
+/* ══════════════════════════════════════════
+   4. GRAVITY BALLS
+══════════════════════════════════════════ */
+#gravity-canvas{width:100%;height:180px;border-radius:6px;background:var(--surface);border:1px solid var(--border);cursor:crosshair;margin-bottom:.8rem;display:block}
+.gravity-controls{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.gravity-label{font-size:.75rem;color:var(--muted);font-family:var(--font-mono)}
+
+/* ══════════════════════════════════════════
+   5. TRIVIA
+══════════════════════════════════════════ */
+.trivia-progress{
+  height:3px;background:var(--border);border-radius:2px;margin-bottom:1rem;overflow:hidden
+}
+.trivia-progress-fill{height:100%;background:var(--teal);border-radius:2px;transition:width .4s}
+.trivia-meta{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-bottom:.8rem}
+.trivia-q{font-family:var(--font-display);font-size:.95rem;font-weight:600;margin-bottom:1rem;line-height:1.4;min-height:52px}
+.trivia-tag{margin-bottom:.6rem}
+.trivia-options{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.8rem}
+.trivia-opt{
+  padding:.55rem .7rem;border:1px solid var(--border);border-radius:6px;
+  font-size:.8rem;color:var(--text);background:var(--surface);text-align:left;
+  transition:all var(--transition);cursor:pointer;line-height:1.3;
+}
+.trivia-opt:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+.trivia-opt.correct{border-color:var(--green);background:rgba(0,255,148,.08);color:var(--green)}
+.trivia-opt.wrong{border-color:var(--red);background:rgba(255,77,109,.08);color:var(--red)}
+.trivia-opt:disabled{cursor:not-allowed;opacity:.8}
+.trivia-feedback{font-size:.8rem;min-height:1.4rem;margin-bottom:.6rem;font-style:italic;color:var(--amber);font-family:var(--font-mono)}
+.trivia-result{text-align:center;padding:1rem 0}
+.trivia-result-score{font-family:var(--font-display);font-size:2.5rem;font-weight:700;color:var(--teal);display:block;line-height:1}
+.trivia-result-label{font-size:.8rem;color:var(--muted);margin:.3rem 0 .8rem}
+.trivia-result-msg{font-size:.85rem;margin-bottom:1rem}
+</style>
+</head>
+<body>
+<nav style="position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:56px;background:rgba(10,15,30,0.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);margin-bottom:2rem">
+  <a href="index.html" style="display:flex;align-items:center;gap:.5rem;font-family:var(--font-mono);font-size:.78rem;color:var(--muted);transition:color .2s" onmouseover="this.style.color='var(--teal)'" onmouseout="this.style.color='var(--muted)'">← Back to Portfolio</a>
+  <span style="font-family:var(--font-display);font-weight:700;font-size:1rem;color:var(--teal)">Playground<span style="color:var(--text)">.</span></span>
+  <span style="font-family:var(--font-mono);font-size:.72rem;color:var(--muted)">5 games</span>
+</nav>
+
+<div class="playground-section">
+  <div class="section-label">// Playground</div>
+  <div class="section-title">Mini experiments</div>
+  <div class="section-line"></div>
+
+  <div class="games-grid">
+
+    <!-- ═══ 1. WORDLE ═══ -->
+    <div class="game-card">
+      <div class="game-header">
+        <div class="game-icon">W</div>
+        <div>
+          <div class="game-title">Wordle Clone</div>
+          <div class="game-subtitle">Guess the 5-letter word in 6 tries</div>
+        </div>
+      </div>
+      <div class="game-body">
+        <div class="score-row">
+          <span style="font-size:.8rem;color:var(--muted)" id="wordle-streak">Streak: 0</span>
+          <div id="wordle-status" class="pill pill-teal">Playing</div>
+        </div>
+        <div id="wordle-grid"></div>
+        <div id="wordle-msg"></div>
+        <div id="wordle-kb"></div>
+        <div style="display:flex;gap:.5rem">
+          <button class="btn btn-ghost btn-sm" onclick="wordleDelete()">⌫ Del</button>
+          <button class="btn btn-ghost btn-sm" onclick="wordleEnter()">Enter ↵</button>
+          <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="wordleNewGame()">New game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 2. UI CARD GENERATOR ═══ -->
+    <div class="game-card">
+      <div class="game-header">
+        <div class="game-icon">UI</div>
+        <div>
+          <div class="game-title">UI Card Generator</div>
+          <div class="game-subtitle">Randomise profile cards until perfection</div>
+        </div>
+      </div>
+      <div class="game-body">
+        <div class="card-preview" id="uiCardPreview"></div>
+        <div class="gen-controls">
+          <button class="btn btn-primary" onclick="generateCard()">&#8635; Generate</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleCardStyle()">Switch style</button>
+          <span id="cardStyleLabel" class="pill pill-teal" style="align-self:center">Profile</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 3. SORTING VISUALIZER ═══ -->
+    <div class="game-card">
+      <div class="game-header">
+        <div class="game-icon">⇅</div>
+        <div>
+          <div class="game-title">Sorting Visualizer</div>
+          <div class="game-subtitle">Watch algorithms fight for glory</div>
+        </div>
+      </div>
+      <div class="game-body">
+        <canvas id="sort-canvas"></canvas>
+        <div class="sort-info" id="sort-info">Ready — pick an algorithm and go</div>
+        <div class="sort-legend">
+          <span><span class="legend-dot" style="background:var(--teal)"></span><span style="font-size:.72rem;color:var(--muted)">Default</span></span>
+          <span><span class="legend-dot" style="background:var(--amber)"></span><span style="font-size:.72rem;color:var(--muted)">Comparing</span></span>
+          <span><span class="legend-dot" style="background:var(--green)"></span><span style="font-size:.72rem;color:var(--muted)">Sorted</span></span>
+        </div>
+        <div class="sort-controls">
+          <button class="btn btn-ghost btn-sm" onclick="sortRun('bubble')">Bubble</button>
+          <button class="btn btn-ghost btn-sm" onclick="sortRun('selection')">Selection</button>
+          <button class="btn btn-ghost btn-sm" onclick="sortRun('insertion')">Insertion</button>
+          <button class="btn btn-primary btn-sm" onclick="sortReset()">&#8635; Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 4. GRAVITY BALLS ═══ -->
+    <div class="game-card">
+      <div class="game-header">
+        <div class="game-icon">◉</div>
+        <div>
+          <div class="game-title">Gravity Balls</div>
+          <div class="game-subtitle">Click the canvas to spawn balls</div>
+        </div>
+      </div>
+      <div class="game-body">
+        <canvas id="gravity-canvas"></canvas>
+        <div class="gravity-controls">
+          <button class="btn btn-primary btn-sm" onclick="gravitySpawnBurst()">Spawn burst</button>
+          <button class="btn btn-ghost btn-sm" onclick="gravityClear()">Clear</button>
+          <span class="gravity-label" id="gravity-count">0 balls</span>
+          <label style="display:flex;align-items:center;gap:.4rem;margin-left:auto">
+            <span class="gravity-label">Gravity</span>
+            <input type="range" min="0.1" max="1.5" step="0.1" value="0.5" id="gravitySlider" style="width:70px"/>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 5. TRIVIA ═══ -->
+    <div class="game-card" style="grid-column:span 2">
+      <div class="game-header">
+        <div class="game-icon">?</div>
+        <div>
+          <div class="game-title">Tech Trivia Challenge</div>
+          <div class="game-subtitle">10 questions. UI/UX · Web Dev · ICT · General · Wildcard. No Googling.</div>
+        </div>
+      </div>
+      <div class="game-body" id="trivia-body">
+        <!-- injected by JS -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   WORDLE
+══════════════════════════════════════════════════════════ */
+const WORDS=['ABOUT','ABOVE','ABUSE','ACTOR','ACUTE','ADMIT','ADOPT','ADULT','AFTER','AGENT','AGREE','AHEAD','ALARM','ALBUM','ALERT','ALIGN','ALLOW','ALONE','ALONG','ALTER','ANGEL','ANGLE','ANGRY','ANIME','ANNEX','APART','APPLY','ARENA','ARGUE','ARISE','ARRAY','ASIDE','ASSET','AVOID','AWAKE','AWARD','AWARE','BADLY','BASIC','BASIS','BATCH','BEACH','BEARD','BEGAN','BEGIN','BEING','BELOW','BENCH','BIRTH','BLACK','BLADE','BLAME','BLAND','BLANK','BLAST','BLAZE','BLEED','BLEND','BLIND','BLOCK','BLOOD','BLOOM','BLOWN','BOARD','BONUS','BOOST','BOUND','BOXER','BRAIN','BRAND','BRAVE','BREAK','BRIDE','BRIEF','BRING','BROKE','BRUSH','BUILD','BUILT','BURST','BUYER','CABLE','CANDY','CARRY','CATCH','CAUSE','CEASE','CHAIN','CHAIR','CHART','CHASE','CHECK','CHEER','CHILD','CIVIC','CIVIL','CLAIM','CLASS','CLEAN','CLEAR','CLICK','CLIFF','CLIMB','CLOSE','CLOUD','COACH','COLOR','COULD','COUNT','COURT','COVER','CRAFT','CRASH','CRAZY','CROSS','CROWD','CROWN','CRUDE','CRUSH','CURVE','CYBER','DAILY','DANCE','RANGE','REACH','REACT','READY','REALM','RIDER','RIGHT','RIGID','RIVAL','RIVER','ROBOT','ROUGH','ROUND','ROUTE','ROYAL','SCALE','SCENE','SCORE','SENSE','SERVE','SETUP','SEVEN','SHADE','SHAPE','SHARE','SHARP','SHIFT','SHORT','SIGHT','SKILL','SLEEP','SLICE','SLIDE','SLOPE','SMART','SMILE','SMOKE','SOLVE','SOUND','SPACE','SPEAK','SPEED','SPEND','SPLIT','STACK','STAND','START','STATE','STEEL','STICK','STILL','STOCK','STONE','STORY','STORE','STUDY','STYLE','SUGAR','SUPER','SWEEP','SWEET','SWIFT','TABLE','TAKEN','TEACH','TEAMS','THEME','THERE','THICK','THING','THINK','THIRD','THOSE','THROW','TOUCH','TOUGH','TOWER','TRACE','TRACK','TRADE','TRAIN','TREND','TRIAL','TRICK','TRIED','TRUST','TRUTH','TWICE','UNDER','UNION','UNTIL','UPPER','USAGE','USUAL','VALID','VALUE','VIDEO','VISIT','VITAL','VOICE','VOTER','WATCH','WATER','WEBGL','WHERE','WHICH','WHILE','WHITE','WHOLE','WIDER','WORLD','WORTH','WOULD','WRITE','WRONG'];
+let wAnswer='',wGrid=[],wRow=0,wCol=0,wDone=false,wStreak=0,wKbState={};
+function wordleNewGame(){
+  wAnswer=WORDS[Math.floor(Math.random()*WORDS.length)];
+  wGrid=Array.from({length:6},()=>Array(5).fill(''));
+  wRow=0;wCol=0;wDone=false;wKbState={};
+  document.getElementById('wordle-msg').textContent='';
+  document.getElementById('wordle-status').className='pill pill-teal';
+  document.getElementById('wordle-status').textContent='Playing';
+  buildWordleGrid();buildWordleKb();
+}
+function buildWordleGrid(){
+  const g=document.getElementById('wordle-grid');g.innerHTML='';
+  for(let r=0;r<6;r++){
+    const row=document.createElement('div');row.className='wordle-row';
+    for(let c=0;c<5;c++){
+      const cell=document.createElement('div');cell.className='wordle-cell';cell.id=`wc-${r}-${c}`;
+      cell.textContent=wGrid[r][c];row.appendChild(cell);
+    }
+    g.appendChild(row);
+  }
+  if(!wDone)highlightActive();
+}
+function highlightActive(){
+  document.querySelectorAll('.wordle-cell').forEach(c=>c.classList.remove('active-cell'));
+  if(wCol<5){const el=document.getElementById(`wc-${wRow}-${wCol}`);if(el)el.classList.add('active-cell');}
+}
+function buildWordleKb(){
+  const rows=[['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L'],['Z','X','C','V','B','N','M']];
+  const kb=document.getElementById('wordle-kb');kb.innerHTML='';
+  rows.forEach(row=>{
+    const r=document.createElement('div');r.className='kb-row';
+    row.forEach(k=>{
+      const btn=document.createElement('button');btn.className='kb-key';btn.id=`kb-${k}`;
+      btn.textContent=k;btn.onclick=()=>wordleType(k);r.appendChild(btn);
+    });
+    kb.appendChild(r);
+  });
+}
+function wordleType(key){
+  if(wDone||wRow>=6)return;
+  if(wCol<5){wGrid[wRow][wCol]=key;document.getElementById(`wc-${wRow}-${wCol}`).textContent=key;wCol++;}
+  highlightActive();
+}
+function wordleDelete(){
+  if(wDone||wCol===0)return;
+  wCol--;wGrid[wRow][wCol]='';document.getElementById(`wc-${wRow}-${wCol}`).textContent='';
+  highlightActive();
+}
+function wordleEnter(){
+  if(wDone||wCol<5){
+    if(wCol<5){document.getElementById('wordle-msg').textContent='Not enough letters!';setTimeout(()=>document.getElementById('wordle-msg').textContent='',1500);}
+    return;
+  }
+  const guess=wGrid[wRow].join('');
+  const result=scoreGuess(guess,wAnswer);
+  result.forEach((r,c)=>{
+    const cell=document.getElementById(`wc-${wRow}-${c}`);
+    setTimeout(()=>cell.classList.add(r),c*80);
+    const kb=document.getElementById(`kb-${guess[c]}`);
+    if(kb){
+      const priority={correct:3,present:2,absent:1};
+      const cur=kb.className.includes('correct')?3:kb.className.includes('present')?2:kb.className.includes('absent')?1:0;
+      if(priority[r]>(cur||0)){kb.className='kb-key '+r;}
+    }
+  });
+  setTimeout(()=>{
+    if(guess===wAnswer){
+      wDone=true;wStreak++;
+      document.getElementById('wordle-streak').textContent=`Streak: ${wStreak}`;
+      document.getElementById('wordle-msg').textContent='Nailed it! 🔥';
+      document.getElementById('wordle-status').className='pill pill-green';
+      document.getElementById('wordle-status').textContent='Won!';
+    } else {
+      wRow++;wCol=0;
+      if(wRow>=6){
+        wDone=true;wStreak=0;
+        document.getElementById('wordle-streak').textContent=`Streak: 0`;
+        document.getElementById('wordle-msg').textContent=`L bozo. Word was: ${wAnswer}`;
+        document.getElementById('wordle-status').className='pill pill-red';
+        document.getElementById('wordle-status').textContent='Failed';
+      } else {
+        highlightActive();
+        const cheek=['Nope.','Try harder.','Not even close.','Big yikes.','Almost... not really.'];
+        document.getElementById('wordle-msg').textContent=cheek[wRow-1]||'';
+        setTimeout(()=>document.getElementById('wordle-msg').textContent='',1500);
+      }
+    }
+  },5*80+100);
+}
+function scoreGuess(guess,answer){
+  const res=Array(5).fill('absent');const pool=[...answer];const used=Array(5).fill(false);
+  for(let i=0;i<5;i++){if(guess[i]===answer[i]){res[i]='correct';pool[i]=null;used[i]=true;}}
+  for(let i=0;i<5;i++){if(!used[i]){const idx=pool.indexOf(guess[i]);if(idx!==-1){res[i]='present';pool[idx]=null;}}}
+  return res;
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Backspace')wordleDelete();
+  else if(e.key==='Enter')wordleEnter();
+  else if(/^[a-zA-Z]$/.test(e.key))wordleType(e.key.toUpperCase());
+});
+wordleNewGame();
+
+/* ══════════════════════════════════════════════════════════
+   UI CARD GENERATOR
+══════════════════════════════════════════════════════════ */
+const firstNames=['Alex','Jordan','Sam','Taylor','Morgan','Casey','Riley','Avery','Quinn','Drew','Skyler','Reese'];
+const lastNames=['Chen','Okafor','Patel','Kim','Rivera','Hassan','Müller','Santos','Nguyen','Osei','Brooks','Fernandez'];
+const roles=['UI/UX Designer','Frontend Dev','Product Manager','Full-Stack Dev','DevOps Engineer','Brand Designer','Mobile Dev','ICT Specialist','Data Analyst','Creative Director'];
+const skills=[['React','Figma','CSS'],['Python','Django','PostgreSQL'],['Node.js','GraphQL','AWS'],['Vue','TypeScript','Docker'],['Figma','Sketch','Framer'],['Flutter','Swift','Kotlin'],['Linux','Networking','Security'],['UX Research','Prototyping','Testing']];
+const avatarColors=[
+  {bg:'rgba(0,212,255,.15)',color:'#00D4FF'},{bg:'rgba(0,255,148,.15)',color:'#00FF94'},
+  {bg:'rgba(255,181,71,.15)',color:'#FFB547'},{bg:'rgba(255,77,109,.15)',color:'#FF4D6D'},
+  {bg:'rgba(168,85,247,.15)',color:'#A855F7'}
+];
+const statSets=[
+  [{v:'142',l:'Projects'},{v:'4.9',l:'Rating'},{v:'3yr',l:'Exp'}],
+  [{v:'98%',l:'On-time'},{v:'50+',l:'Clients'},{v:'5★',l:'Reviews'}],
+  [{v:'2.4k',l:'Commits'},{v:'18',l:'Repos'},{v:'Top 5%',l:'GitHub'}]
+];
+let cardStyleIndex=0;
+const cardStyles=['Profile','Stats','Minimal'];
+function generateCard(){
+  const fn=firstNames[Math.floor(Math.random()*firstNames.length)];
+  const ln=lastNames[Math.floor(Math.random()*lastNames.length)];
+  const role=roles[Math.floor(Math.random()*roles.length)];
+  const sk=skills[Math.floor(Math.random()*skills.length)];
+  const ac=avatarColors[Math.floor(Math.random()*avatarColors.length)];
+  const stats=statSets[Math.floor(Math.random()*statSets.length)];
+  const initials=fn[0]+ln[0];
+  const style=cardStyles[cardStyleIndex];
+  const p=document.getElementById('uiCardPreview');
+
+  if(style==='Profile'){
+    p.innerHTML=`
+      <div class="card-avatar" style="background:${ac.bg};color:${ac.color}">${initials}</div>
+      <div class="card-name">${fn} ${ln}</div>
+      <div class="card-role">${role}</div>
+      <div class="card-tags-row">${sk.map(s=>`<span class="pill pill-teal">${s}</span>`).join('')}</div>`;
+  } else if(style==='Stats'){
+    p.innerHTML=`
+      <div style="display:flex;align-items:center;gap:.7rem;margin-bottom:.8rem">
+        <div class="card-avatar" style="background:${ac.bg};color:${ac.color};width:36px;height:36px;font-size:.9rem;margin:0">${initials}</div>
+        <div><div class="card-name" style="font-size:.88rem">${fn} ${ln}</div><div class="card-role" style="margin:0">${role}</div></div>
+      </div>
+      <div class="card-divider"></div>
+      <div class="card-stats">${stats.map(s=>`<div class="card-stat"><span class="card-stat-val" style="color:${ac.color}">${s.v}</span><div class="card-stat-lbl">${s.l}</div></div>`).join('')}</div>`;
+  } else {
+    p.innerHTML=`
+      <div class="card-name">${fn} ${ln}</div>
+      <div class="card-role" style="margin-bottom:.5rem">${role}</div>
+      <div class="card-tags-row">${sk.map(s=>`<span class="pill pill-teal">${s}</span>`).join('')}</div>`;
+  }
+}
+function toggleCardStyle(){
+  cardStyleIndex=(cardStyleIndex+1)%cardStyles.length;
+  document.getElementById('cardStyleLabel').textContent=cardStyles[cardStyleIndex];
+  generateCard();
+}
+generateCard();
+
+/* ══════════════════════════════════════════════════════════
+   SORTING VISUALIZER
+══════════════════════════════════════════════════════════ */
+const sortCanvas=document.getElementById('sort-canvas');
+const sortCtx=sortCanvas.getContext('2d');
+let sortArr=[],sortHighlight=[],sortSorted=[],sortRunning=false,sortOps=0;
+const N=30;
+function sortReset(){
+  sortRunning=false;sortOps=0;sortHighlight=[];sortSorted=[];
+  sortArr=Array.from({length:N},(_,i)=>Math.floor(Math.random()*90)+10);
+  sortDraw();document.getElementById('sort-info').textContent='Ready — pick an algorithm';
+}
+function sortDraw(){
+  const c=sortCanvas,ctx=sortCtx;
+  c.width=c.offsetWidth;c.height=c.offsetHeight;
+  ctx.clearRect(0,0,c.width,c.height);
+  const w=c.width/N,max=Math.max(...sortArr);
+  sortArr.forEach((v,i)=>{
+    const h=(v/max)*(c.height-4);
+    ctx.fillStyle=sortSorted.includes(i)?'#00FF94':sortHighlight.includes(i)?'#FFB547':'#00D4FF';
+    ctx.fillRect(i*w+1,c.height-h,w-2,h);
+  });
+}
+async function sortRun(algo){
+  if(sortRunning)return;
+  sortRunning=true;sortOps=0;sortSorted=[];sortHighlight=[];
+  const start=Date.now();
+  const info=document.getElementById('sort-info');
+  const arr=[...sortArr];
+  const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+  const step=async(hi=[],done=[])=>{
+    if(!sortRunning)return false;
+    sortHighlight=hi;sortSorted=done;sortArr=[...arr];sortDraw();
+    sortOps++;info.textContent=`${algo.charAt(0).toUpperCase()+algo.slice(1)} sort · ${sortOps} ops`;
+    await sleep(18);return true;
+  };
+  if(algo==='bubble'){
+    for(let i=0;i<arr.length-1;i++){
+      for(let j=0;j<arr.length-i-1;j++){
+        if(!await step([j,j+1],Array.from({length:i},(_,k)=>arr.length-1-k)))return;
+        if(arr[j]>arr[j+1]){[arr[j],arr[j+1]]=[arr[j+1],arr[j]];}
+      }
+    }
+  } else if(algo==='selection'){
+    for(let i=0;i<arr.length;i++){
+      let min=i;
+      for(let j=i+1;j<arr.length;j++){if(!await step([j,min],Array.from({length:i},(_,k)=>k)))return;if(arr[j]<arr[min])min=j;}
+      [arr[i],arr[min]]=[arr[min],arr[i]];
+    }
+  } else if(algo==='insertion'){
+    for(let i=1;i<arr.length;i++){
+      let j=i;
+      while(j>0&&arr[j-1]>arr[j]){
+        if(!await step([j,j-1],[...Array.from({length:0},(a,b)=>b)]))return;
+        [arr[j],arr[j-1]]=[arr[j-1],arr[j]];j--;
+      }
+    }
+  }
+  sortArr=[...arr];sortHighlight=[];sortSorted=arr.map((_,i)=>i);
+  sortDraw();sortRunning=false;
+  info.textContent=`Done! ${sortOps} operations · ${Date.now()-start}ms`;
+}
+sortReset();
+window.addEventListener('resize',()=>sortDraw());
+
+/* ══════════════════════════════════════════════════════════
+   GRAVITY BALLS
+══════════════════════════════════════════════════════════ */
+const gCanvas=document.getElementById('gravity-canvas');
+const gCtx=gCanvas.getContext('2d');
+let balls=[],gAnimId=null;
+const COLORS=['#00D4FF','#00FF94','#FFB547','#FF4D6D','#A855F7','#FF9F43'];
+function gResize(){gCanvas.width=gCanvas.offsetWidth;gCanvas.height=gCanvas.offsetHeight;}
+function spawnBall(x,y){
+  const r=8+Math.random()*14;
+  balls.push({x:x||gCanvas.width/2,y:y||20,r,
+    vx:(Math.random()-0.5)*4,vy:Math.random()*2,
+    color:COLORS[Math.floor(Math.random()*COLORS.length)],
+    bounce:0.6+Math.random()*0.2,friction:0.99});
+  document.getElementById('gravity-count').textContent=`${balls.length} ball${balls.length!==1?'s':''}`;
+}
+function gravityClear(){balls=[];document.getElementById('gravity-count').textContent='0 balls';}
+function gravitySpawnBurst(){for(let i=0;i<6;i++)spawnBall(gCanvas.width/2+(Math.random()-0.5)*60,20);}
+function gLoop(){
+  const g=parseFloat(document.getElementById('gravitySlider').value);
+  gCtx.clearRect(0,0,gCanvas.width,gCanvas.height);
+  balls.forEach(b=>{
+    b.vy+=g*0.4;b.vx*=b.friction;b.x+=b.vx;b.y+=b.vy;
+    if(b.x-b.r<0){b.x=b.r;b.vx*=-b.bounce;}
+    if(b.x+b.r>gCanvas.width){b.x=gCanvas.width-b.r;b.vx*=-b.bounce;}
+    if(b.y+b.r>gCanvas.height){b.y=gCanvas.height-b.r;b.vy*=-b.bounce;b.vx*=0.95;}
+    gCtx.beginPath();gCtx.arc(b.x,b.y,b.r,0,Math.PI*2);
+    gCtx.fillStyle=b.color+'cc';gCtx.fill();
+    gCtx.strokeStyle=b.color;gCtx.lineWidth=1.5;gCtx.stroke();
+  });
+  gAnimId=requestAnimationFrame(gLoop);
+}
+gCanvas.addEventListener('click',e=>{
+  const rect=gCanvas.getBoundingClientRect();
+  spawnBall(e.clientX-rect.left,e.clientY-rect.top);
+});
+gResize();gLoop();
+window.addEventListener('resize',()=>{gResize();});
+
+/* ══════════════════════════════════════════════════════════
+   TRIVIA
+══════════════════════════════════════════════════════════ */
+const triviaQuestions=[
+  {q:"In UX design, what does 'Fitts's Law' help you decide?",opts:["Font size for readability","The size and distance of clickable targets","Color contrast ratios","Grid column widths"],ans:1,topic:"UI/UX",
+   roast:"Smaller targets = more misclicks = angry users. You're basically designing an obstacle course.",
+   praise:"You clearly don't make buttons the size of atoms. Respect."},
+  {q:"What does CSS 'z-index' actually control?",opts:["Horizontal position","Element transparency","Stacking order (depth)","Font weight"],ans:2,topic:"Web Dev",
+   roast:"z-index is just vibes until you get a modal stuck behind a navbar at 2am.",
+   praise:"z-index wizard detected. You've survived the stacking context nightmare."},
+  {q:"What does 'DNS' stand for?",opts:["Digital Network System","Domain Name System","Data Navigation Service","Direct Node Signal"],ans:1,topic:"ICT",
+   roast:"DNS is just the internet's phonebook. You just forgot where you put it.",
+   praise:"You know what DNS stands for. The internet is slightly less mysterious to you."},
+  {q:"In React, what hook do you use for side effects like fetching data?",opts:["useState","useRef","useEffect","useContext"],ans:2,topic:"Web Dev",
+   roast:"No useEffect? Bold. Your components are just vibing with no data.",
+   praise:"useEffect gang. You even remember to clean up your subscriptions? No? Thought so."},
+  {q:"What is the 'OSI model' in networking?",opts:["A type of firewall","A 7-layer framework for network communication","An encryption standard","A router brand"],ans:1,topic:"ICT",
+   roast:"Please don't, don't, please — actually go watch a 5-minute video. It's not that deep.",
+   praise:"OSI model locked in. Layer 8 (user error) still unsolved though."},
+  {q:"In UX research, what is a 'pain point'?",opts:["A physical injury from bad ergonomics","A frustration or problem a user experiences","A broken UI animation","A low-contrast color issue"],ans:1,topic:"UI/UX",
+   roast:"Pain points are literally what pays designers to exist. How did you miss this?",
+   praise:"You actually listen to users. Unlike most PMs. Good on you."},
+  {q:"Which HTTP status code means 'Not Found'?",opts:["200","301","403","404"],ans:3,topic:"Web Dev",
+   roast:"404 — the most famous number in web dev. It's basically the 'hello world' of errors.",
+   praise:"404 enjoyer. You've seen it enough times to feel personally attacked by it."},
+  {q:"What does 'responsive design' mean?",opts:["Fast load times","A site that adapts its layout to different screen sizes","Animations that respond to scrolling","Auto-refreshing content"],ans:1,topic:"UI/UX",
+   roast:"Non-responsive sites in 2025? Bold choice. Bold, terrible, unusable choice.",
+   praise:"Responsive design defender. You've fought the mobile layout wars and survived."},
+  {q:"What is the keyboard shortcut to undo in most apps?",opts:["Ctrl+Z","Ctrl+Y","Ctrl+X","Alt+Z"],ans:0,topic:"General",
+   roast:"You just ctrl+Z'd your chance to look smart. And yet here you are.",
+   praise:"Ctrl+Z — the universal 'I made a mistake and I need a second chance'. Very relatable."},
+  {q:"Which company created the React JavaScript library?",opts:["Google","Microsoft","Meta (Facebook)","Netflix"],ans:2,topic:"Web Dev",
+   roast:"It's Meta. They gave us React and also, arguably, a lot of other things we didn't ask for.",
+   praise:"Meta built React. And somehow it runs half the internet. Wild, right?"},
+];
+
+let tScore=0,tIndex=0,tAnswered=false,tShuffled=[];
+
+function triviaStart(){
+  tShuffled=[...triviaQuestions].sort(()=>Math.random()-0.5);
+  tScore=0;tIndex=0;tAnswered=false;
+  renderTrivia();
+}
+function renderTrivia(){
+  const body=document.getElementById('trivia-body');
+  if(tIndex>=tShuffled.length){
+    renderTriviaResult(body);return;
+  }
+  const q=tShuffled[tIndex];
+  const pct=Math.round((tIndex/tShuffled.length)*100);
+  const topicColor={
+    'UI/UX':'pill-teal','Web Dev':'pill-green','ICT':'pill-amber','General':'pill-teal','Wildcard':'pill-red'
+  }[q.topic]||'pill-teal';
+
+  body.innerHTML=`
+    <div class="trivia-progress"><div class="trivia-progress-fill" id="tpf" style="width:${pct}%"></div></div>
+    <div class="trivia-meta">
+      <span>Question ${tIndex+1} of ${tShuffled.length}</span>
+      <span>Score: ${tScore}</span>
+    </div>
+    <div class="trivia-tag"><span class="pill ${topicColor}">${q.topic}</span></div>
+    <div class="trivia-q">${q.q}</div>
+    <div class="trivia-options">
+      ${q.opts.map((o,i)=>`<button class="trivia-opt" id="topt-${i}" onclick="triviaAnswer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="trivia-feedback" id="trivia-feedback"></div>
+    <button class="btn btn-ghost btn-sm" id="trivia-next" onclick="triviaNext()" style="display:none">Next →</button>
+  `;
+}
+function triviaAnswer(idx){
+  if(tAnswered)return;
+  tAnswered=true;
+  const q=tShuffled[tIndex];
+  const correct=idx===q.ans;
+  if(correct)tScore++;
+  document.querySelectorAll('.trivia-opt').forEach((btn,i)=>{
+    btn.disabled=true;
+    if(i===q.ans)btn.classList.add('correct');
+    else if(i===idx&&!correct)btn.classList.add('wrong');
+  });
+  document.getElementById('trivia-feedback').textContent=correct?`✓ ${q.praise}`:`✗ ${q.roast}`;
+  document.getElementById('trivia-next').style.display='inline-flex';
+}
+function triviaNext(){
+  tIndex++;tAnswered=false;renderTrivia();
+}
+function renderTriviaResult(body){
+  const pct=Math.round((tScore/tShuffled.length)*100);
+  let msg='',grade='';
+  if(pct===100){msg="Perfect score. You either Googled it or you genuinely know your stuff. Either way, respect.";grade='pill-green';}
+  else if(pct>=80){msg="Solid. You could pass a junior dev interview — maybe even a senior one on a good day.";grade='pill-teal';}
+  else if(pct>=60){msg="Not bad. You've Googled enough Stack Overflow to survive. Keep building.";grade='pill-amber';}
+  else if(pct>=40){msg="You passed... barely. Your console is full of errors and your designs need more contrast.";grade='pill-amber';}
+  else{msg="Yikes. Honestly? Build more things. Break more things. Come back and try again.";grade='pill-red';}
+  body.innerHTML=`
+    <div class="trivia-result">
+      <span class="trivia-result-score">${tScore}<span style="font-size:1rem;color:var(--muted)">/${tShuffled.length}</span></span>
+      <div class="trivia-result-label"><span class="pill ${grade}">${pct}%</span></div>
+      <p class="trivia-result-msg">${msg}</p>
+      <button class="btn btn-primary" onclick="triviaStart()">&#8635; Play again</button>
+    </div>
+  `;
+}
+triviaStart();
+</script>
+</body>
+</html>
